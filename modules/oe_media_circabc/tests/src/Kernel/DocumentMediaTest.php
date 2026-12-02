@@ -61,6 +61,8 @@ class DocumentMediaTest extends MediaTestBase {
 
     ConfigurableLanguage::createFromLangcode('fr')->save();
     ConfigurableLanguage::createFromLangcode('pt-pt')->save();
+    ConfigurableLanguage::createFromLangcode('zh-hans')->save();
+    ConfigurableLanguage::createFromLangcode('nb')->save();
   }
 
   /**
@@ -116,7 +118,7 @@ class DocumentMediaTest extends MediaTestBase {
     $media_storage->resetCache();
     /** @var \Drupal\media\MediaInterface $media */
     $media = $media_storage->load($media->id());
-    $this->assertCount(3, $media->getTranslationLanguages());
+    $this->assertCount(5, $media->getTranslationLanguages());
     $french = $media->getTranslation('fr');
     $reference = $french->get('oe_media_circabc_reference')->first()->getValue();
     // The reference field was not marked as translatable so the values are the
@@ -160,10 +162,30 @@ class DocumentMediaTest extends MediaTestBase {
     $this->assertEquals('application/pdf', $reference['mime']);
     $this->assertEquals('sample_pdf_PT.pdf', $reference['filename']);
 
+    // The CircaBC "zh" translation is mapped to the Drupal "zh-hans" language.
+    $chinese = $media->getTranslation('zh-hans');
+    $this->assertEquals('Test sample file ZH', $chinese->label());
+    $reference = $chinese->get('oe_media_circabc_reference')->first()->getValue();
+    $this->assertEquals('e8edafac-b4ec-44bb-b64b-858dd30ec6a6', $reference['uuid']);
+    $this->assertEquals('5028', $reference['size']);
+    $this->assertEquals('application/pdf', $reference['mime']);
+    $this->assertEquals('sample_pdf_ZH.pdf', $reference['filename']);
+
+    // The CircaBC "no" translation is mapped to the Drupal "nb" language.
+    $norwegian = $media->getTranslation('nb');
+    $this->assertEquals('Test sample file NO', $norwegian->label());
+    $reference = $norwegian->get('oe_media_circabc_reference')->first()->getValue();
+    $this->assertEquals('1d2c3b27-e1e8-4831-bfeb-8ba27b10d195', $reference['uuid']);
+    $this->assertEquals('5028', $reference['size']);
+    $this->assertEquals('application/pdf', $reference['mime']);
+    $this->assertEquals('sample_pdf_NO.pdf', $reference['filename']);
+
     // Delete the translations and assert we don't re-sync it in the same
     // operation.
     $media->removeTranslation('fr');
     $media->removeTranslation('pt-pt');
+    $media->removeTranslation('zh-hans');
+    $media->removeTranslation('nb');
     $media->save();
     $media_storage->resetCache();
     /** @var \Drupal\media\MediaInterface $media */
@@ -175,7 +197,7 @@ class DocumentMediaTest extends MediaTestBase {
     $media_storage->resetCache();
     /** @var \Drupal\media\MediaInterface $media */
     $media = $media_storage->load($media->id());
-    $this->assertCount(3, $media->getTranslationLanguages());
+    $this->assertCount(5, $media->getTranslationLanguages());
   }
 
   /**
