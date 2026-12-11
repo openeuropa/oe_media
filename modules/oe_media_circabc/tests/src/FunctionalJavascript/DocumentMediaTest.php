@@ -122,22 +122,22 @@ class DocumentMediaTest extends WebDriverTestBase {
     $this->assertFalse($page->findField('Link text')->isVisible());
     $this->assertFalse($page->findField('Name')->isVisible());
     $this->assertFalse($page->findField('Name')->hasAttribute('required'));
-    $this->assertTrue($page->findField('The CircaBC URL')->isVisible());
+    $this->assertTrue($page->findField('The CircaBC URL or UUID')->isVisible());
     $page->selectFieldOption('File Type', 'Remote');
     $this->assertTrue($page->findField('URL')->isVisible());
     $this->assertTrue($page->findField('Link text')->isVisible());
     $this->assertTrue($page->findField('Name')->isVisible());
     $this->assertTrue($page->findField('Name')->hasAttribute('required'));
-    $this->assertFalse($page->findField('The CircaBC URL')->isVisible());
+    $this->assertFalse($page->findField('The CircaBC URL or UUID')->isVisible());
     $page->selectFieldOption('File Type', 'CircaBC');
     $this->assertFalse($page->findField('URL')->isVisible());
     $this->assertFalse($page->findField('Link text')->isVisible());
-    $this->assertTrue($page->findField('The CircaBC URL')->isVisible());
+    $this->assertTrue($page->findField('The CircaBC URL or UUID')->isVisible());
     $this->assertFalse($page->findField('Name')->isVisible());
     $this->assertFalse($page->findField('Name')->hasAttribute('required'));
 
     // Fill in the fields to create a document.
-    $page->fillField('CircaBC URL', 'https://example.com/circabc-ewpp/ui/group/85a095a8-aacb-4ae2-9f67-c90a789e353e/library/e74e3bc0-a639-4e04-a839-3bbd60ed5688/details');
+    $page->fillField('The CircaBC URL or UUID', 'https://example.com/circabc-ewpp/ui/group/85a095a8-aacb-4ae2-9f67-c90a789e353e/library/e74e3bc0-a639-4e04-a839-3bbd60ed5688/details');
     $page->pressButton('Save');
 
     // The media name was taken from the remote document.
@@ -146,10 +146,17 @@ class DocumentMediaTest extends WebDriverTestBase {
     // The same document can't be created twice.
     $this->drupalGet('media/add/document');
     $page->selectFieldOption('File Type', 'CircaBC');
-    $page->fillField('CircaBC URL', 'https://example.com/circabc-ewpp/ui/group/85a095a8-aacb-4ae2-9f67-c90a789e353e/library/e74e3bc0-a639-4e04-a839-3bbd60ed5688/details');
+    $page->fillField('The CircaBC URL or UUID', 'https://example.com/circabc-ewpp/ui/group/85a095a8-aacb-4ae2-9f67-c90a789e353e/library/e74e3bc0-a639-4e04-a839-3bbd60ed5688/details');
     $page->pressButton('Save');
     $assert_session->pageTextContains('Document with this CircaBC ID already exists on this site: Test sample file');
     $assert_session->linkByHrefExists($this->getMediaByName('Test sample file')->toUrl()->toString());
+    // Bare UUIDs are validated the same way.
+    $page->fillField('The CircaBC URL or UUID', 'e74e3bc0-a639-4e04-a839-3bbd60ed5688');
+    $page->pressButton('Save');
+    $assert_session->pageTextContains('Document with this CircaBC ID already exists on this site: Test sample file');
+    $page->fillField('The CircaBC URL or UUID', '00000000-0000-4000-8000-000000000000');
+    $page->pressButton('Save');
+    $assert_session->pageTextContains('There was a problem retrieving the resource from that URL.');
 
     // Reference the document in a node and assert we render a default link.
     $this->drupalGet('node/add/oe_media_demo');
@@ -198,7 +205,7 @@ class DocumentMediaTest extends WebDriverTestBase {
     $assert_session->fieldNotExists('File Type');
     $assert_session->fieldNotExists('URL');
     $assert_session->fieldNotExists('Link text');
-    $assert_session->fieldNotExists('The CircaBC URL');
+    $assert_session->fieldNotExists('The CircaBC URL or UUID');
 
     // Edit the media and save again. Assert that values have no changed.
     $this->drupalGet($media->toUrl('edit-form'));
@@ -231,21 +238,21 @@ class DocumentMediaTest extends WebDriverTestBase {
     $this->assertSession()->fieldExists('File Type');
     $this->assertFalse($page->findField('URL')->isVisible());
     $this->assertFalse($page->findField('Link text')->isVisible());
-    $this->assertFalse($page->findField('The CircaBC URL')->isVisible());
+    $this->assertFalse($page->findField('The CircaBC URL or UUID')->isVisible());
 
     $page->selectFieldOption('File Type', 'Remote');
     $this->assertTrue($page->findField('URL')->isVisible());
     $this->assertTrue($page->findField('Link text')->isVisible());
     $this->assertTrue($page->findField('Name')->isVisible());
-    $this->assertFalse($page->findField('The CircaBC URL')->isVisible());
+    $this->assertFalse($page->findField('The CircaBC URL or UUID')->isVisible());
     $page->selectFieldOption('File Type', 'CircaBC');
     $this->assertFalse($page->findField('URL')->isVisible());
     $this->assertFalse($page->findField('Link text')->isVisible());
     $this->assertFalse($page->findField('Name')->isVisible());
-    $this->assertTrue($page->findField('The CircaBC URL')->isVisible());
+    $this->assertTrue($page->findField('The CircaBC URL or UUID')->isVisible());
 
     // Fill in the fields to create a document.
-    $page->fillField('CircaBC URL', 'https://example.com/circabc-ewpp/ui/group/85a095a8-aacb-4ae2-9f67-c90a789e353e/library/e74e3bc0-a639-4e04-a839-3bbd60ed5688/details');
+    $page->fillField('The CircaBC URL or UUID', 'https://example.com/circabc-ewpp/ui/group/85a095a8-aacb-4ae2-9f67-c90a789e353e/library/e74e3bc0-a639-4e04-a839-3bbd60ed5688/details');
     $page->pressButton('Create media item');
     $this->assertSession()->assertWaitOnAjaxRequest();
     $this->assertSession()->elementContains('css', 'tbody td.inline-entity-form-media-label', 'CircaBC Document');
@@ -257,8 +264,8 @@ class DocumentMediaTest extends WebDriverTestBase {
     $this->assertSession()->assertWaitOnAjaxRequest();
     $this->assertFalse($page->findField('URL')->isVisible());
     $this->assertFalse($page->findField('Link text')->isVisible());
-    $this->assertTrue($page->findField('The CircaBC URL')->isVisible());
-    $this->assertSession()->fieldValueEquals('The CircaBC URL', 'https://example.com/circabc-ewpp/ui/group/85a095a8-aacb-4ae2-9f67-c90a789e353e/library/e74e3bc0-a639-4e04-a839-3bbd60ed5688/details');
+    $this->assertTrue($page->findField('The CircaBC URL or UUID')->isVisible());
+    $this->assertSession()->fieldValueEquals('The CircaBC URL or UUID', 'https://example.com/circabc-ewpp/ui/group/85a095a8-aacb-4ae2-9f67-c90a789e353e/library/e74e3bc0-a639-4e04-a839-3bbd60ed5688/details');
 
     // Save again and save the node.
     $page->pressButton('Update media item');
@@ -293,7 +300,7 @@ class DocumentMediaTest extends WebDriverTestBase {
     $this->assertNotNull($source_link);
     $this->assertEquals('https://example.com/circabc-ewpp/ui/group/85a095a8-aacb-4ae2-9f67-c90a789e353e/library/e74e3bc0-a639-4e04-a839-3bbd60ed5688/details', $source_link->getAttribute('href'));
     // We also cannot see the other document type fields.
-    $this->assertSession()->fieldNotExists('The CircaBC URL');
+    $this->assertSession()->fieldNotExists('The CircaBC URL or UUID');
     $this->assertFalse($page->findField('URL')->isVisible());
     $this->assertFalse($page->findField('Link text')->isVisible());
 
@@ -411,7 +418,7 @@ class DocumentMediaTest extends WebDriverTestBase {
 
     $this->drupalGet($local_media->toUrl('edit-form'));
     $this->getSession()->getPage()->selectFieldOption('File Type', 'CircaBC');
-    $this->getSession()->getPage()->fillField('CircaBC URL', 'https://example.com/circabc-ewpp/ui/group/85a095a8-aacb-4ae2-9f67-c90a789e353e/library/e74e3bc0-a639-4e04-a839-3bbd60ed5688/details');
+    $this->getSession()->getPage()->fillField('The CircaBC URL or UUID', 'https://example.com/circabc-ewpp/ui/group/85a095a8-aacb-4ae2-9f67-c90a789e353e/library/e74e3bc0-a639-4e04-a839-3bbd60ed5688/details');
     $this->getSession()->getPage()->pressButton('Save');
     $media_storage->resetCache();
     $local_media = $media_storage->load($local_media->id());
@@ -431,7 +438,7 @@ class DocumentMediaTest extends WebDriverTestBase {
 
     $this->drupalGet($remote_media->toUrl('edit-form'));
     $this->getSession()->getPage()->selectFieldOption('File Type', 'CircaBC');
-    $this->getSession()->getPage()->fillField('CircaBC URL', 'https://example.com/circabc-ewpp/ui/group/85a095a8-aacb-4ae2-9f67-c90a789e353e/library/664e3bc0-a639-4e04-a839-3bbd60ed5600/details');
+    $this->getSession()->getPage()->fillField('The CircaBC URL or UUID', '664e3bc0-a639-4e04-a839-3bbd60ed5600');
     $this->getSession()->getPage()->pressButton('Save');
     $media_storage->resetCache();
     $remote_media = $media_storage->load($remote_media->id());
