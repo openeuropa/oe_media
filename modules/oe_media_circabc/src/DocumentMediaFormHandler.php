@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\oe_media_circabc;
 
 use Drupal\Component\Utility\NestedArray;
+use Drupal\Component\Uuid\Uuid;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Site\Settings;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
@@ -76,9 +77,10 @@ class DocumentMediaFormHandler extends OriginalDocumentMediaFormHandler {
     }
 
     $form['circabc_url'] = [
-      '#type' => 'url',
-      '#title' => $this->t('The CircaBC URL'),
-      '#description' => $this->t('Paste here the URL of the CircaBC document. This will be processed and the UUID of the document itself will be saved. Please try to use the URL of the Pivot document from CircaBC and all the translations will automatically be generated.'),
+      '#type' => 'textfield',
+      '#maxlength' => 255,
+      '#title' => $this->t('The CircaBC URL or UUID'),
+      '#description' => $this->t('Paste here the URL or the UUID of the CircaBC document. This will be processed and the UUID of the document itself will be saved. Please try to use the Pivot document from CircaBC and all the translations will automatically be generated.'),
       '#weight' => $form['oe_media_file_type']['#weight'] + 1,
       '#element_validate' => [[static::class, 'validateCircaBcUrl']],
       '#states' => [
@@ -159,7 +161,7 @@ class DocumentMediaFormHandler extends OriginalDocumentMediaFormHandler {
   }
 
   /**
-   * Validates and stores the Document UUID from the URL.
+   * Validates and stores the Document UUID from the URL or the bare UUID.
    *
    * @param array $element
    *   The element.
@@ -189,15 +191,18 @@ class DocumentMediaFormHandler extends OriginalDocumentMediaFormHandler {
       return;
     }
 
+    $url = trim($url);
+    $is_uuid = Uuid::isValid($url);
     $base_url = Settings::get('circabc')['url'];
-    if (!str_starts_with($url, $base_url)) {
+    if (!$is_uuid && !str_starts_with($url, $base_url)) {
       // The URL needs to start with the configured base URL.
       $form_state->setError($element, t('Please provide a correct CircaBC URL that points to the environment this site has been configured to connect with.'));
       return;
     }
 
     try {
-      $document = \Drupal::service('oe_media_circabc.client')->getDocumentByUrl($url);
+      $client = \Drupal::service('oe_media_circabc.client');
+      $document = $is_uuid ? $client->getDocumentByUuid($url) : $client->getDocumentByUrl($url);
       if (!$document) {
         $form_state->setError($element, t('There was a problem retrieving the resource from that URL.'));
         return;
